@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мультиагентная система самопроверки отчётов по учебной практике · 2 курс</title>
+<style>
+:root{--navy:#17233f;--navy2:#17243a;--ink:#0e1626;--card:#eef4ff;--card2:#e6eefc;--line:#d8e2f2;--accent:#1e50a0;--accent2:#0071E3;--muted:#4a5568;--ok:#1f7a4d;--warn:#b45309;--bad:#b91c1c;--font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Consolas,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--navy);color:#fff;-webkit-font-smoothing:antialiased;overflow:hidden}
+.deck{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;padding:52px 60px;overflow:auto;scrollbar-width:thin}
+.slide.active{display:flex}
+.slide .inner{max-width:1200px;margin:0 auto;width:100%;display:flex;flex-direction:column;flex:1}
+.slide .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#7896c6;margin-bottom:14px}
+h1.title{font-size:42px;line-height:1.08;letter-spacing:-.01em}
+h2.title{font-size:32px;line-height:1.12;letter-spacing:-.01em;margin-bottom:6px}
+.lead{font-size:18px;line-height:1.5;color:#cbd8ec;max-width:900px;margin-top:16px}
+.sub{font-size:16px;color:#9fb0cc;margin-top:12px}
+.meta{position:fixed;left:26px;bottom:22px;font-family:var(--mono);font-size:12px;color:#7896c6;z-index:5}
+.pg{position:fixed;right:26px;bottom:22px;font-family:var(--mono);font-size:12px;color:#7896c6;z-index:5}
+nav{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;z-index:5;align-items:center;background:rgba(23,35,62,.72);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+nav button{background:none;border:none;color:#fff;font-size:15px;cursor:pointer;padding:4px 10px;border-radius:8px;font-family:var(--font)}
+nav button:hover{background:var(--accent)}
+.bar{position:fixed;top:0;left:0;height:4px;background:var(--accent2);z-index:6;transition:width .25s linear}
+.grid{display:grid;gap:14px;margin-top:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;margin-top:18px}
+.card{background:var(--card);color:var(--ink);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.card h3{font-size:17px;margin-bottom:6px;color:var(--accent)}
+.card p,.card li{font-size:13.5px;line-height:1.5}
+.card ul{margin:8px 0 0 18px}
+.card.mono{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;overflow:auto;max-height:380px;background:#0f1a30;color:#cfe0f7;border:1px solid var(--line);border-radius:12px}
+.card.agent1{border-top:4px solid var(--accent)}
+.card.agent2{border-top:4px solid var(--ok)}
+.card.agent3{border-top:4px solid var(--warn)}
+.flow{display:flex;align-items:stretch;gap:10px;margin-top:18px;flex-wrap:wrap}
+.flow .box{flex:1 1 210px;background:var(--card);color:var(--ink);border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.45}
+.flow .box b{display:block;font-size:14px;margin-bottom:4px;color:var(--accent)}
+.flow .arrow{align-self:center;font-size:22px;color:#7896c6;font-family:var(--mono)}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13.5px;background:var(--card);color:var(--ink);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:#344057;background:#e2ebfa}
+td code,li code{font-family:var(--mono);font-size:.92em;background:#e2ebfa;padding:1px 5px;border-radius:6px;color:#1e3d70}
+.steps{counter-reset:st;margin-top:20px;display:flex;flex-direction:column;gap:12px}
+.step{display:flex;gap:14px;align-items:flex-start;background:var(--card);color:var(--ink);border-radius:12px;padding:14px 18px;font-size:13.5px;line-height:1.5}
+.step .n{flex:0 0 34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-family:var(--mono)}
+.step b{display:block;margin-bottom:3px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.legend .item{display:flex;align-items:center;gap:8px;font-size:13px;color:#cbd8ec;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.legend .sw{width:14px;height:14px;border-radius:5px;display:inline-block}
+.tiny{font-size:12px;color:#9fb0cc;margin-top:10px;font-family:var(--mono)}
+.tip{background:rgba(31,122,77,.14);border:1px solid #33a06a;border-radius:10px;padding:12px 16px;font-size:13.5px;color:#d7f5e4;margin-top:16px}
+.note{background:rgba(180,83,9,.12);border:1px solid #d97706;border-radius:10px;padding:12px 16px;font-size:13.5px;color:#fdeacc;margin-top:16px}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:999px;margin-right:6px}
+.t-a{background:rgba(30,80,160,.22);color:#9dbff3}.t-b{background:rgba(31,122,77,.22);color:#8fd5ae}.t-c{background:rgba(180,83,9,.22);color:#f3c98a}
+.file-section{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:16px}
+.file-section .fh{display:flex;align-items:center;gap:10px;padding:12px 18px;background:#e2ebfa;font-family:var(--mono);font-size:12.5px;color:#344057;border-bottom:1px solid var(--line)}
+.file-section .fh .dot{width:10px;height:10px;border-radius:50%;background:#1e50a0;display:inline-block}
+.file-section .fh .dot.g{background:#1f7a4d}.file-section .fh .dot.o{background:#b45309}
+.file-section pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;padding:16px 20px;overflow:auto;max-height:340px;background:#0f1a30;color:#cfe0f7;margin:0}
+.file-section h4{margin:16px 18px 8px;color:var(--accent);font-size:17px}
+.file-section p{margin:0 18px 12px;font-size:13.5px;line-height:1.5}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7896c6;margin-bottom:10px}
+h3.ttl{font-size:20px;color:var(--accent);margin-bottom:8px}
+.swatch-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.swatch-row .chip{font-size:12.5px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;padding:6px 12px;color:#cbd8ec}
+.swatch-row .chip b{font-family:var(--mono)}
+</style></head><body>
+<div class="bar" id="bar"></div>
+<div class="deck" id="deck">
+
+<!-- 1 · Обложка -->
+<section class="slide active">
+  <div class="inner">
+    <div class="eyebrow">Библиотека_агентов_и_Skills · мультиагентная система · учебная практика, 2 курс</div>
+    <h1 class="title">Мультиагентная система<br>самопроверки отчётов<br>по учебной практике</h1>
+    <p class="lead">Три агента-проверщика и один сборщик заключения: формальная сверка структуры и оформления по «Требованиям к отчёту по практике», сверка списка литературы по «ГОСТ оформления списка литературы», три проверки связности (цель ↔ результаты, введение ↔ заключение, обзор ↔ основная часть) и единый итоговый акт в <code>Результаты/</code>. Работает на навыке <code>document-selfcheck</code>; эталоны читаются из <code>Данные/</code>, не из памяти.</p>
+    <div class="sub">Презентация по образцу «Самооценка содержательного документа» · роли агентов, маршрут результата и файлы библиотеки</div>
+  </div>
+  <div class="meta">1 / 14</div><div class="pg">обложка</div>
+</section>
+
+<!-- 2 · Зачем мультиагентная -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Зачем система, а не один большой промпт</div>
+    <h2 class="title">Один проход смешивает три дисциплины</h2>
+    <p class="lead">В одном промпте смешиваются разные эталоны («Требования» — структура и оформление; «ГОСТ…» — библиография) плюс три проверки связности — и теряются цитаты, по которым замечание можно проверить. Поэтому проверка разбита на роли: два независимых проверяющих (чистые функции «вход → полный ответ») и один сборщик, который критикует и сводит.</p>
+    <div class="cards">
+      <div class="card"><h3>Разделение эталонов</h3><p>Формальные требования и ГОСТ списка литературы — разные файлы-эталоны, разные прогоны, разные замечания. Один агент не «забывает» половину списка и не путает нумерацию разделов 3.1–3.5.</p></div>
+      <div class="card"><h3>Опора на текст</h3><p>Каждое замечание обязано иметь критерий + место + цитату из отчёта. Роль критика внутри сборщика снимает дубликаты и выводы без основания («не подтверждено текстом, проверить вручную»).</p></div>
+      <div class="card"><h3>Один маршрут результата</h3><p>Два проверяющих ничего не пишут на диск — всё стекается сборщику, который сохраняет ровно один файл заключения по правилам навыка §5/§6.</p></div>
+    </div>
+    <div class="legend">
+      <div class="item"><span class="sw" style="background:#1e50a0"></span>проверяющий: структура и содержание</div>
+      <div class="item"><span class="sw" style="background:#1f7a4d"></span>проверяющий: список литературы по ГОСТ</div>
+      <div class="item"><span class="sw" style="background:#b45309"></span>сборщик итогового заключения (координатор + критик)</div>
+    </div>
+  </div>
+  <div class="meta">2 / 14</div><div class="pg">назначение</div>
+</section>
+
+<!-- 3 · Состав -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Состав · 3 агента + навык в «Библиотека_агентов_и_Skills»</div>
+    <h2 class="title">Кто входит в систему</h2>
+    <p class="lead">Файлы лежат в <code>Библиотека_агентов_и_Skills/agents/</code> и <code>Библиотека_агентов_и_Skills/skills/document-selfcheck/SKILL.md</code>. Каждый агент — markdown с YAML-шапкой (description, mode, permissions) и телом «что делает → критерии → куда передаёт результат».</p>
+    <div class="cards">
+      <div class="card agent1"><h3>1 · praktika1-struktura-i-soderzhanie</h3><p mode="subagent">Сверяет разделы 1.1–3.5, 5 пунктов задания, 11 задач, оформление (12 пт / 1,5 / поля 2-1 см / абзац 1,25 см / A4 / 10–20 стр. / таблицы / нумерация страниц) и связность «цель ↔ результаты», «введение ↔ заключение».</p></div>
+      <div class="card agent2"><h3>2 · praktika1-gost-spiska-literatury</h3><p mode="subagent">Сверяет список литературы с «ГОСТ оформления списка литературы.doc»: блоки НПА / российская / иностранная, алфавитный порядок, форматы записей (монография, статья, «под ред.», электронный ресурс), дата обращения vs период практики.</p></div>
+      <div class="card agent3"><h3>3 · praktika1-itogovoe-zaklyuchenie</h3><p mode="primary">Координатор: гоняет агентов 1–2 параллельно, сам критикует их ответы (один круг доработки), собирает заключение по §5.1/§5.2 и сохраняет файл в <code>Результаты/</code>.</p></div>
+    </div>
+    <p class="tiny">Права по образцу review-*: <code>deny *</code> → <code>read *</code> → <code>skill document-selfcheck</code>; у сборщика дополнительно <code>subagent</code> на двух проверяющих и <code>edit «Результаты/*.md»</code>.</p>
+  </div>
+  <div class="meta">3 / 14</div><div class="pg">состав</div>
+</section>
+
+<!-- 4 · Агент 1 -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Агент 1 · роль (что делает)</div>
+    <h2 class="title">Структура и содержание</h2>
+    <p class="lead">Извлекает из отчёта два слоя — текст (содержательная сверка) и XML-факты оформления (формальная: <code>w:pgSz</code> A4 11906×16838, <code>w:pgMar</code> в twips, <code>w:sz</code>=24 → 12 пт, <code>w:line</code>=360 → 1,5, <code>w:firstLine</code>=709 → 1,25 см, число <code>&lt;w:tbl&gt;</code>, <code>w:titlePg</code>, footer с PAGE по центру без точки, <code>docProps/core.xml</code> created/modified). Не полагается только на текст — кегль, интервал, таблицы и колонтитулы видны только в XML.</p>
+    <div class="grid" style="grid-template-columns:1.1fr 1fr;margin-top:16px">
+      <div class="card agent1"><h3>Сверяет по «Требованиям»</h3>
+        <ul><li>рекомендуемая структура 1.1–3.5 + перечень работ + выводы по работам (сдвиг 3.1/3.2 = типовая ошибка №1)</li><li>5 пунктов задания (п.2 — потребители / фин.-эк. показатели / положение на рынке / направления развития, ошибка №10)</li><li>11 задач практики — каждой найти артефакт результата</li><li>оформление: 12 пт Times New Roman, 1,5 интервал, поля 2/1/2/2 см, абзац 1,25 см, A4, 10–20 стр. «вероятно» по словам, таблицы «цифровой материал — в виде таблиц», нумерация страниц внизу по центру без точки</li><li>даты: период «с 17.06.2025 по 30.06.2025» vs core.xml (2025-06-24)</li></ul></div>
+      <div class="card"><h3>Связность (обязательно, с цитатами)</h3>
+        <ul><li><b>цель ↔ результаты</b> (§3.1): цель = первое предложение Введения; задачи — список во Введении (ошибка №8: 5-я «Анализ служб…» без номера); статус <code>подтверждено</code>/<code>частично</code>/<code>не подтверждено</code>; главное — задача-обещание без артефакта</li><li><b>введение ↔ заключение</b> (§3.2): отклик каждой задачи в Заключении; в Заключении нет новых тем; «выполнена в полном объёме» без по-задачного подтверждения = замечание; «Результаты» и «Заключение» не противоречат</li></ul></div>
+    </div>
+    <p class="tiny">Куда передаёт: полный ответ (заголовок, «в порядке», замечания 1..N, по-задачная таблица связности, «не удалось проверить») → сборщику. Файлы не создаёт и не изменяет.</p>
+  </div>
+  <div class="meta">4 / 14</div><div class="pg">агент 1</div>
+</section>
+
+<!-- 5 · Агент 2 -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Агент 2 · роль (что делает)</div>
+    <h2 class="title">Список литературы по ГОСТ</h2>
+    <p class="lead">Сверяет раздел «Литература» с <code>Данные/ГОСТ оформления списка литературы.doc</code> и чек-листом навыка (§2, типовые ошибки №4 и №16). Эталон читается из файла: у .doc текст извлекается грубо (байты cp1251/UTF-16LE), факты оформления самого .doc не извлекаются — честно помечаются «не удалось проверить».</p>
+    <div class="grid" style="grid-template-columns:1.1fr 1fr;margin-top:16px">
+      <div class="card agent2"><h3>Правила из «ГОСТ оформления списка литературы»</h3>
+        <ul><li>список обязателен и назван («Литература» / «Список использованной литературы» — сверить формулировку)</li><li>количество: 1 источник = почти наверняка ошибка; ожидать ≥5, включая учебную/научную литературу</li><li>блоки: НПА / российская учебная и научная литература / иностранные — «условно», общий список в алфавитном порядке</li><li>НПА по юридической силе: Конституция РФ → ФЗ (включая кодексы) → подзаконные → акты субъектов/МСУ; кодексы — в виде книг</li><li>форматы записей: монография · статья (страницы обязательны) · «под ред.» · электронный ресурс: <code>[Электронный ресурс]</code>, URL, <code>(дата обращения: ДД.ММ.ГГГГ)</code></li><li>дата обращения не раньше периода практики (17.06.2025) — остаток шаблона 25.06.2024 = ошибка №4/№14</li></ul></div>
+      <div class="card"><h3>Согласованность и обзор</h3>
+        <ul><li><b>текст ↔ список</b> (§2 п.6): каждый источник из текста есть в списке и наоборот; «1С:Предприятие 8», «WMS», «CRM», «ER-диаграмма» имеют опору на источник, если это не собственные данные предприятия</li><li><b>обзор ↔ основная часть</b> (§3.3): обзор «применим» только при отдельном обзорном разделе ИЛИ списке ≥3 источников с ≥1 книгой/статьёй; для учебной практики чаще «не применимо» (только веб-ссылки) — пишется явно и НЕ штрафуется</li><li>если применим: «оторванный» источник обзора (нигде не использован в теле 1–3) = замечание; связующий текст перед/после обзора</li><li>дубликаты не плодить: одно место — один номер замечания</li></ul></div>
+    </div>
+    <p class="tiny">Куда передаёт: полный ответ (заголовок, «в порядке», замечания 1..N, применимость обзора, «не удалось проверить») → сборщику. Файлы не создаёт и не изменяет.</p>
+  </div>
+  <div class="meta">5 / 14</div><div class="pg">агент 2</div>
+</section>
+
+<!-- 6 · Агент 3 -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Агент 3 · роль (что делает)</div>
+    <h2 class="title">Сборщик итогового заключения</h2>
+    <p class="lead">Координатор (mode: primary) и в одном лице критик — отдельной роли критика нет, чтобы система осталась ровно из трёх агентов. Не разбирает отчёт руками: запускает двух проверяющих параллельно, сверяет их ответы с текстом и критериями, при необходимости один круг доработки, затем сводит единый итог по §5.1 (первичная) / §5.2 (повторная).</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div><b>Загрузить навык</b> <code>document-selfcheck</code> — формат заключения §5, сохранение §6, границы §7, контроль качества §8. Навык недоступен → остановить и сообщить.</div></div>
+      <div class="step"><div class="n">2</div><div><b>Запустить параллельно</b> агентов 1 и 2 с режимом (первичная/повторная), путями к отчёту и эталонам относительно папки проекта, требованием вернуть полный результат в ответе.</div></div>
+      <div class="step"><div class="n">3</div><div><b>Критика</b>: сверить ответы с текстом отчёта — пропущенные критерии (п.2 задания, по-задачная таблица связности, блоки литературы, дата обращения vs период vs core.xml, применимость обзора), дубликаты (оставить один номер), выводы без цитаты.</div></div>
+      <div class="step"><div class="n">4</div><div><b>Один круг доработки</b>: вернуть замечание соответствующему проверяющему («какое место перепроверить, что исправить»), дождаться исправленного полного ответа. Больше одного круга не делать.</div></div>
+      <div class="step"><div class="n">5</div><div><b>Свести итог</b>: сквозная нумерация 1..N (дубликаты сняты), «Главные замечания» ≤ 3 со ссылками на номера, §1 «в порядке» фактами, §3 три связности явно, §4 «что не удалось проверить» заполнен, §5 итог одной строкой.</div></div>
+    </div>
+  </div>
+  <div class="meta">6 / 14</div><div class="pg">агент 3</div>
+</section>
+
+<!-- 7 · Диаграмма команды -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Поток данных · схема команды (по образцу teamDiagram)</div>
+    <h2 class="title">Как результат проходит по системе</h2>
+    <p class="lead">Два проверяющих работают параллельно и без права записи; на диск пишет ровно один агент — сборщик, и ровно в одно место <code>Результаты/</code>.</p>
+    <svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 1200 520" role="img" aria-label="Схема мультиагентной системы: сборщик запускает двух проверяющих параллельно, их ответы возвращаются сборщику, сборщик сохраняет заключение в Результаты/ и отдаёт выжимку в чат." style="width:100%;height:auto;background:#0f1a30;border-radius:14px;margin-top:14px;overflow:hidden">
+      <defs>
+        <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#7896c6"/>
+        </marker>
+        <marker id="tipA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#1e50a0"/>
+        </marker>
+        <marker id="tipB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#1f7a4d"/>
+        </marker>
+      </defs>
+      <!-- вход -->
+      <g class="node" text-anchor="middle">
+        <rect x="24" y="24" width="176" height="64" rx="12" fill="#eef4ff" stroke="#1e50a0"/>
+        <text x="112" y="52" fill="#17243a" font-size="15" font-weight="700">Данные/Отчет…1.docx</text>
+        <text x="112" y="76" fill="#4a5568" font-size="12">текст + XML-факты</text>
+      </g>
+      <!-- эталоны -->
+      <g class="node" text-anchor="middle">
+        <rect x="24" y="120" width="176" height="76" rx="12" fill="#eef4ff" stroke="#1e50a0" stroke-dasharray="6 5"/>
+        <text x="112" y="148" fill="#17243a" font-size="13.5" font-weight="700">Требования к отчёту</text>
+        <text x="112" y="166" fill="#4a5568" font-size="12">ГОСТ списка литературы</text>
+        <text x="112" y="184" fill="#4a5568" font-size="12">навык document-selfcheck</text>
+      </g>
+      <!-- сборщик -->
+      <g class="node active" text-anchor="middle">
+        <rect x="476" y="150" width="248" height="96" rx="14" fill="#1e50a0"/>
+        <text x="600" y="190" fill="#fff" font-size="17" font-weight="800">praktika1-itogovoe-</text>
+        <text x="600" y="212" fill="#fff" font-size="17" font-weight="800">zaklyuchenie</text>
+        <text x="600" y="234" fill="#dce9f8" font-size="12">координатор + критик · mode: primary</text>
+      </g>
+      <!-- агент1 -->
+      <g class="node" text-anchor="middle">
+        <rect x="250" y="40" width="196" height="74" rx="12" fill="#eef4ff" stroke="#1e50a0"/>
+        <text x="348" y="70" fill="#17243a" font-size="14.5" font-weight="800">praktika1-struktura-</text>
+        <text x="348" y="89" fill="#17243a" font-size="14.5" font-weight="800">i-soderzhanie</text>
+        <text x="348" y="106" fill="#4a5568" font-size="11.5">subagent · структура/оформление/связность</text>
+      </g>
+      <!-- агент2 -->
+      <g class="node" text-anchor="middle">
+        <rect x="250" y="250" width="196" height="74" rx="12" fill="#eef4ff" stroke="#1f7a4d"/>
+        <text x="348" y="280" fill="#17243a" font-size="14.5" font-weight="800">praktika1-gost-</text>
+        <text x="348" y="299" fill="#17243a" font-size="14.5" font-weight="800">spiska-literatury</text>
+        <text x="348" y="316" fill="#4a5568" font-size="11.5">subagent · литература по ГОСТ</text>
+      </g>
+      <!-- выход -->
+      <g class="node output" text-anchor="middle">
+        <rect x="820" y="176" width="276" height="74" rx="12" fill="#eef4ff" stroke="#1f7a4d"/>
+        <text x="958" y="206" fill="#17243a" font-size="15" font-weight="800">Результаты/04-otchet-praktika-1.md</text>
+        <text x="958" y="226" fill="#4a5568" font-size="12">единое заключение §5.1 / §5.2 + выжимка в чат</text>
+      </g>
+      <!-- стрелки: сборщик -> агенты (запуск) -->
+      <path d="M600 150 H446 V114 H348" fill="none" stroke="#1e50a0" stroke-width="2" marker-end="url(#tipA)"/>
+      <path d="M600 246 H446 V286 H348" fill="none" stroke="#1f7a4d" stroke-width="2" marker-end="url(#tipB)"/>
+      <!-- вход -> сборщик -->
+      <path d="M200 56 H476 V220" fill="none" stroke="#7896c6" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#tip)"/>
+      <!-- агенты -> сборщик (полный ответ) -->
+      <path d="M446 77 H600 V222" fill="none" stroke="#1e50a0" stroke-width="2" marker-end="url(#tipA)"/>
+      <path d="M446 287 H600 V226" fill="none" stroke="#1f7a4d" stroke-width="2" marker-end="url(#tipB)"/>
+      <!-- сборщик -> выход -->
+      <path d="M724 226 H958" fill="none" stroke="#1f7a4d" stroke-width="2.4" marker-end="url(#tipB)"/>
+      <!-- круг доработки: сборщик -> агент1 (пунктир) -->
+      <path d="M540 290 C470 320 430 260 446 220" fill="none" stroke="#b45309" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#tipA)"/>
+      <text x="470" y="304" fill="#b45309" font-size="11" font-family="ui-monospace,monospace">один круг доработки</text>
+      <text x="470" y="56" fill="#7896c6" font-size="11" font-family="ui-monospace,monospace">эталоны читаются из файла</text>
+      <text x="760" y="88" fill="#4a5568" font-size="11.5" font-family="ui-monospace,monospace">полный ответ, не на диск</text>
+    </svg>
+    <div class="legend">
+      <div class="item"><span class="sw" style="background:#1e50a0"></span><b>Синий</b> — агент 1 и его маршруты</div>
+      <div class="item"><span class="sw" style="background:#1f7a4d"></span><b>Зелёный</b> — агент 2 и конечный «выход»</div>
+      <div class="item"><span class="sw" style="background:#b45309"></span><b>Янтарный</b> — круг доработки (не больше одного)</div>
+      <div class="item"><span class="sw" style="background:#7896c6"></span><b>Серый пунктир</b> — эталоны из «Данные/», не из памяти</div>
+    </div>
+  </div>
+  <div class="meta">7 / 14</div><div class="pg">диаграмма команды</div>
+</section>
+
+<!-- 8 · Маршрут результата -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Маршрут результата · куда что передаётся</div>
+    <h2 class="title">Куда что передаётся</h2>
+    <p class="lead">Агенты 1 и 2 — без права записи: их полный результат уходит только в ответ сборщику. На диск пишет ровно один агент — сборщик, и ровно в одно место.</p>
+    <table>
+      <tr><th>От кого</th><th>Кому</th><th>Что передаёт</th></tr>
+      <tr><td><code>praktika1-struktura…</code> <span class="tag t-a">проверяющий</span></td><td><b>→</b> <code>praktika1-itogovoe-zaklyuchenie</code></td><td>замечания 1..N (критерий + место + цитата + «что исправить»), «в порядке» фактами XML, «не удалось проверить»</td></tr>
+      <tr><td><code>praktika1-gost…</code> <span class="tag t-b">проверяющий</span></td><td><b>→</b> <code>praktika1-itogovoe-zaklyuchenie</code></td><td>замечания по ГОСТ (блоки, форматы записей, даты обращения), применимость обзора §3.3, «не удалось проверить»</td></tr>
+      <tr><td><code>praktika1-itogovoe…</code> <span class="tag t-c">сборщик</span></td><td><b>→</b> <code>Результаты/04-otchet-praktika-1.md</code></td><td>единое заключение: §1 в порядке · §2 замечания (сквозная нумерация) · §3 до трёх главных · §4 что не проверено · §5 итог одной строкой</td></tr>
+      <tr><td><code>praktika1-itogovoe…</code> <span class="tag t-c">сборщик</span></td><td><b>→</b> чат преподавателю / студенту</td><td>краткая выжимка: что в порядке, до 3 главных замечаний, что доработать, подтверждают ли результаты задачи, путь к файлу</td></tr>
+      <tr><td><code>praktika1-itogovoe…</code> критик</td><td><b>→</b> агенту 1 / агенту 2 (один круг)</td><td>«какое место перепроверить, что исправить»; исправленный полный ответ возвращается сборщику</td></tr>
+    </table>
+    <div class="tip">Счётчик NN в имени файла — двузначный по уже лежащим в «Результаты/» файлам <code>NN-*</code>: заняты 01–03 (prompt/skill/team), первое заключение по отчёту 1 — <code>04-otchet-praktika-1.md</code>. При повторной проверке — новый файл NN+1, прежний не перезаписывается.</div>
+  </div>
+  <div class="meta">8 / 14</div><div class="pg">маршрут результата</div>
+</section>
+
+<!-- 9 · Файлы библиотеки (file-section по образцу) -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Файлы «Библиотека_агентов_и_Skills» · что лежит где</div>
+    <h2 class="title">Что читает система</h2>
+    <div class="file-section">
+      <div class="fh"><span class="dot"></span><span>Библиотека_агентов_и_Skills/skills/document-selfcheck/SKILL.md · input · MD</span></div>
+      <h4>Навык — источник чек-листа и формата</h4>
+      <p>Проверка отчётов по учебной (ознакомительной) практике на соответствие «Требования к отчету по практике.docx» и «ГОСТ оформления списка литературы.doc». §0 подготовка (текст + XML-факты), §1 чек-лист структуры, §2 чек-лист списка литературы, §3 три связности, §4 типовые ошибки №1–№16, §5 формат вывода (первичная/повторная), §6 сохранение в <code>Результаты/&lt;NN&gt;-*.md</code>, §7 границы проверки, §8 контроль качества. Первичная проверка — пронумерованные замечания с опорой на текст; повторная — статус по каждому прежнему номеру.</p>
+    </div>
+    <div class="file-section">
+      <div class="fh"><span class="dot g"></span><span>Библиотека_агентов_и_Skills/agents/praktika1-struktura-i-soderzhanie.md · subagent</span></div>
+      <pre>permissions: deny * → read * → skill document-selfcheck
+Роль: проверяющий «Структура и содержание».
+Вход: Данные/Отчет по практике 1.docx + Требования (эталон).
+Критерии: структура 1.1–3.5, задание (5 п.), задачи (11),
+  оформление (12 пт/1,5/поля/абзац/A4/10–20 стр./таблицы/нумерация),
+  связность цель↔результаты, введение↔заключение.
+Вернуть: заголовок · «в порядке» фактами · замечания 1..N
+  (критерий → место → цитата → что исправить) · по-задачная
+  таблица связности · «не удалось проверить».
+Куда: полный ответ сборщику praktika1-itogovoe-zaklyuchenie.
+Файлы не создавать и не изменять.</pre>
+    </div>
+    <div class="file-section">
+      <div class="fh"><span class="dot g"></span><span>Библиотека_агентов_и_Skills/agents/praktika1-gost-spiska-literatury.md · subagent</span></div>
+      <pre>permissions: deny * → read * → skill document-selfcheck
+Роль: проверяющий «Список литературы по ГОСТ».
+Вход: Данные/Отчет по практике 1.docx + ГОСТ (эталон, из файла).
+Критерии: наличие/название списка, ≥5 источников, блоки
+  НПА/российская/иностранная (алфавит, НПА по юр.силе), форматы
+  записей (монография/статья/«под ред.»/электронный ресурс),
+  дата обращения ≥ периода практики, текст↔список, применимость обзора.
+Вернуть: заголовок · «в порядке» · замечания 1..N · применимость
+  обзора (§3.3) · «не удалось проверить».
+Куда: полный ответ сборщику. Файлы не создавать и не изменять.</pre>
+    </div>
+    <div class="file-section">
+      <div class="fh"><span class="dot o"></span><span>Библиотека_агентов_и_Skills/agents/praktika1-itogovoe-zaklyuchenie.md · primary</span></div>
+      <pre>permissions: deny * → read * → subagent ×2 → skill
+  document-selfcheck → edit «Результаты/*.md»
+Роль: сборщик итогового заключения (координатор + критик).
+Порядок: 1) навык document-selfcheck → 2) параллельно агенты 1 и 2
+  → 3) критика (пропущенные критерии, дубликаты, выводы без цитаты)
+  → 4) один круг доработки → 5) сводка §5.1/§5.2.
+Выход: Результаты/04-otchet-praktika-1.md (UTF-8) + выжимка в чат.
+Повтор: по-номерная сверка, новый файл NN+1, прежний не трогать.
+Границы: сам отчёт руками не разбирает; «всё исправлено» без
+  по-номерной сверки не выдавать; §7 «не удалось проверить» —
+  только перечислять в §4 с причиной.</pre>
+    </div>
+    <div class="legend">
+      <div class="item"><span class="sw" style="background:#1e50a0"></span><b>Синий</b> — навык (общие правила для всех ролей)</div>
+      <div class="item"><span class="sw" style="background:#1f7a4d"></span><b>Зелёный</b> — два проверяющих (subagent, без записи)</div>
+      <div class="item"><span class="sw" style="background:#b45309"></span><b>Янтарный</b> — сборщик (primary: запуск, критика, запись)</div>
+    </div>
+  </div>
+  <div class="meta">9 / 14</div><div class="pg">файлы библиотеки</div>
+</section>
+
+<!-- 10 · Права -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Права доступа · как у review-coordinator / review-formal / review-quality</div>
+    <h2 class="title">Что каждому агенту позволено</h2>
+    <p class="lead">Минимум прав: всё запрещено, разрешены только чтение всего и навык <code>document-selfcheck</code>; у сборщика — ещё запуск двух субагентов и запись в <code>Результаты/*.md</code>. Никто не пишет в «Данные/», не меняет эталоны и не трогает чужие артефакты (01–03).</p>
+    <div class="cards">
+      <div class="card agent1"><h3>Агент 1 · subagent</h3><p><code>deny *</code> · <code>read *</code> · <code>skill document-selfcheck</code>. Файлы не создаёт.</p></div>
+      <div class="card agent2"><h3>Агент 2 · subagent</h3><p><code>deny *</code> · <code>read *</code> · <code>skill document-selfcheck</code>. Файлы не создаёт.</p></div>
+      <div class="card agent3"><h3>Агент 3 · primary</h3><p><code>deny *</code> · <code>read *</code> · <code>subagent praktika1-struktura…</code> · <code>subagent praktika1-gost…</code> · <code>skill document-selfcheck</code> · <code>edit «Результаты/*.md»</code>.</p></div>
+    </div>
+    <div class="tip">Почему так: два проверяющих — «чистые функции» (вход → полный ответ), поэтому у них нет права записи. Единственный побочный эффект всей системы — один файл заключения от сборщика; повторная проверка файлов не создаёт (итог возвращается только в чате).</div>
+  </div>
+  <div class="meta">10 / 14</div><div class="pg">права доступа</div>
+</section>
+
+<!-- 11 · Один прогон -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Реконструкция работы · один прогон, шаг за шагом</div>
+    <h2 class="title">Как проходит одна проверка</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div><b>Взять навык из библиотеки</b> — <code>Библиотека_агентов_и_Skills/skills/document-selfcheck</code>, скопировать в проект (папка <code>.opencode/skills/</code> или как в образце вызова).</div></div>
+      <div class="step"><div class="n">2</div><div><b>Взять агентов из «Библиотеки агентов»</b> — три файла <code>praktika1-*.md</code> положить в <code>Библиотека_агентов_и_Skills/agents/</code> проекта (рядом с <code>review-coordinator.md</code> и др.).</div></div>
+      <div class="step"><div class="n">3</div><div><b>Вызвать сборщика в новом чате</b> с задачей: проверить <code>Данные/Отчет по практике 1.docx</code>, эталоны — два файла из «Данные/», результат — по правилам навыка в <code>Результаты/04-otchet-praktika-1.md</code>.</div></div>
+      <div class="step"><div class="n">4</div><div><b>Сборщик стартует</b>: грузит навык → параллельно агенты 1 и 2 → критика (пропущенные критерии, дубликаты, выводы без цитаты) → один круг доработки → сводка §5.</div></div>
+      <div class="step"><div class="n">5</div><div><b>Файл + выжимка</b>: заключение в <code>Результаты/</code> (путь в чате), преподавателю — что в порядке, до трёх главных замечаний, что доработать, подтверждают ли результаты заявленные задачи.</div></div>
+    </div>
+    <div class="flow" style="margin-top:20px">
+      <div class="box"><b>Вход</b><code>Данные/Отчет по практике 1.docx</code><br>текст + XML-факты (поля, кегль, таблицы, footer PAGE, core.xml даты)</div>
+      <div class="arrow">→</div>
+      <div class="box"><b>Эталоны</b><code>Данные/Требования…</code><br><code>Данные/ГОСТ…</code><br>+ навык <code>document-selfcheck</code></div>
+      <div class="arrow">→</div>
+      <div class="box"><b>Агенты 1 и 2</b> <span class="tag t-a">параллельно</span><br>1 — структура/содержание/оформление + связность<br>2 — литература по ГОСТ + обзор</div>
+      <div class="arrow">→</div>
+      <div class="box"><b>Сборщик</b> <span class="tag t-c">критика → 1 круг → сводка</span><br>сквозная нумерация, ≤3 главных, §4 границы</div>
+      <div class="arrow">→</div>
+      <div class="box"><b>Выход</b> <span class="tag t-b">файл + чат</span><br><code>Результаты/04-otchet-praktika-1.md</code><br>выжимка — в чат</div>
+    </div>
+    <div class="note">Повторная проверка: дать обе версии отчёта и прежнее заключение — сборщик сам раздаст их агентам, вернёт статусы по каждому прежнему номеру (<code>исправлено</code>/<code>частично</code>/<code>не исправлено</code>/<code>не применимо</code>) и запишет новый файл <code>NN+1</code>, не трогая прежний.</div>
+  </div>
+  <div class="meta">11 / 14</div><div class="pg">реконструкция работы</div>
+</section>
+
+<!-- 12 · Чек-лист -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Что проверяется · сводка критериев</div>
+    <h2 class="title">Чек-лист в одном экране</h2>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card"><h3>Структура и содержание (агент 1)</h3>
+        <ul><li>1.1 подразделение: полное наименование, подчинённость, сфера деятельности</li><li>1.2 функции отдела + связь с другими отделами (схему можно)</li><li>2.1 функции специалиста (должности практики)</li><li>2.2 объём деятельности студента-практиканта</li><li>3.1 потоки информации вход/выход + <b>схема взаимосвязи</b> (часто отсутствует)</li><li>3.2 документопотоки (часто отсутствует)</li><li>3.3 техника и ПО: СВТ, средства ведения БД и защиты, диспетчеризация ИТ</li><li>3.4 технология решения практической задачи</li><li>3.5 предложения по совершенствованию (не «водянистое»)</li><li>4 перечень работ + <b>выводы по выполненным работам</b></li><li>Заключение / Литература / Приложения</li><li>типовые ошибки №1–3, 5, 8–16 из базы навыка</li></ul></div>
+      <div class="card"><h3>Список литературы и связность (агент 2 + 3)</h3>
+        <ul><li>список есть, назван правильно, источников ≥5</li><li>блоки НПА / российская / иностранная, алфавитный порядок, НПА по юридической силе</li><li>формат записей: монография / статья (страницы!) / «под ред.» / электронный ресурс «[Электронный ресурс]» + URL + «(дата обращения: …)»</li><li>дата обращения ≥ периода практики; не остаток шаблона на год раньше</li><li>текст ↔ список согласованы</li><li>обзор: применим/не применимо (без штрафа), «оторванный» обзор — замечание</li><li>цель ↔ результаты: по-задачный статус с цитатой</li><li>введение ↔ заключение: отклик каждой задачи, нет новых тем в Заключении</li></ul></div>
+    </div>
+    <p class="tiny">Границы (всегда в §4 заключения, с причиной): точное число страниц/рендер (только «вероятно» по словам), титульный лист / задание / план-график / отзыв-характеристика с печатью / скан-копии — отдельные документы комплекта («в файле отчёта нет; комплект не проверен»), вёрстка «сразу после упоминания», 100% абзацев по кеглю, даты vs приказ, загрузка в ЭИОС и печатный вариант, .doc-эталон — оформление не извлекается.</p>
+  </div>
+  <div class="meta">12 / 14</div><div class="pg">чек-лист</div>
+</section>
+
+<!-- 13 · Как читать -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Легенда · что означает каждый цвет и блок</div>
+    <h2 class="title">Как читать эту презентацию</h2>
+    <div class="legend">
+      <div class="item"><span class="sw" style="background:#1e50a0"></span><b>Синий</b> — агент 1 «Структура и содержание» и его карточки/маршруты</div>
+      <div class="item"><span class="sw" style="background:#1f7a4d"></span><b>Зелёный</b> — агент 2 «Список литературы по ГОСТ» и конечный «выход»</div>
+      <div class="item"><span class="sw" style="background:#b45309"></span><b>Янтарный</b> — агент 3 «Сборщик итогового заключения» (координатор + критик)</div>
+      <div class="item"><span class="sw" style="background:#eef4ff"></span><b>Светлая карточка</b> — критерий из эталона («Требования» / «ГОСТ…»), читается из файла</div>
+      <div class="item"><span class="sw" style="background:#0f1a30"></span><b>Тёмный моно-блок</b> — путь/имя файла, <code>docProps/core.xml</code>, <code>w:sz</code> и т.п.</div>
+      <div class="item"><span class="sw" style="background:#33a06a"></span><b>Зелёная плашка</b> — правило, которое выполняется системой сейчас</div>
+      <div class="item"><span class="sw" style="background:#d97706"></span><b>Янтарная плашка</b> — граница проверки: что «не удалось проверить» (§4 заключения)</div>
+    </div>
+    <div class="cards" style="margin-top:22px">
+      <div class="card"><h3>Сквозные правила (из навыка, общие для всех троих)</h3>
+        <ul><li>замечание без критерия (цитата/пункт эталона или номер типовой ошибки §4) и без места в отчёте не выдаётся — «не подтверждено текстом, проверить вручную»</li><li>нумерация замечаний сквозная 1..N; «главных» не больше трёх и они ссылаются на номера §2</li><li>§1 «в порядке» — факты (XML/цитаты), не общие слова; §4 «не удалось проверить» не пустой</li><li>обзор «не применимо» — написано явно и не штрафуется</li><li>повторная проверка: по-номерная сверка, новый файл, прежний не перезаписан</li></ul></div>
+    </div>
+  </div>
+  <div class="meta">13 / 14</div><div class="pg">легенда</div>
+</section>
+
+<!-- 14 · Финал -->
+<section class="slide">
+  <div class="inner">
+    <div class="eyebrow">Куда дальше</div>
+    <h2 class="title">Три файла, один маршрут, один итог</h2>
+    <p class="lead">Агенты: <code>praktika1-struktura-i-soderzhanie.md</code> · <code>praktika1-gost-spiska-literatury.md</code> · <code>praktika1-itogovoe-zaklyuchenie.md</code> — в <code>Библиотека_агентов_и_Skills/agents/</code>. Навык: <code>skills/document-selfcheck/SKILL.md</code>. Эталоны — в <code>Данные/</code>, заключение — в <code>Результаты/04-otchet-praktika-1.md</code>, выжимка — в чат.</p>
+    <div class="flow" style="margin-top:24px">
+      <div class="box"><b>1</b> <span class="tag t-a">структура · содержание · оформление</span><br>цель ↔ результаты · введение ↔ заключение</div>
+      <div class="arrow">→</div>
+      <div class="box"><b>2</b> <span class="tag t-b">литература по ГОСТ</span><br>блоки · записи · даты обращения · обзор</div>
+      <div class="arrow">→</div>
+      <div class="box"><b>3</b> <span class="tag t-c">сборщик + критик</span><br>параллельно → критика → один круг → сводка</div>
+      <div class="arrow">→</div>
+      <div class="box"><b>Итог</b> <span class="tag t-b">Результаты/04-otchet-praktika-1.md</span><br>+ выжимка преподавателю</div>
+    </div>
+    <div class="swatch-row">
+      <div class="chip"><b>3</b> агента · <b>2</b> эталона в «Данные/» · <b>1</b> навык · <b>1</b> файл заключения</div>
+      <div class="chip"><b>0</b> записей от проверяющих — пишет только сборщик</div>
+      <div class="chip"><b>1</b> круг доработки максимум</div>
+      <div class="chip"><b>≤3</b> «главных замечания», со ссылками на номера §2</div>
+    </div>
+    <h2 class="title" style="margin-top:44px">Спасибо за внимание</h2>
+    <p class="sub">Мультиагентная система самопроверки отчётов по учебной практике · 3 агента · 2 эталона · 1 файл заключения · по образцу «Самооценка содержательного документа»</p>
+  </div>
+  <div class="meta">14 / 14</div><div class="pg">спасибо за внимание</div>
+</section>
+
+</div>
+<nav><button id="prev">←</button><span id="dots"></span><button id="next">→</button></nav>
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+const bar=document.getElementById('bar'), dots=document.getElementById('dots');
+let i=0, n=slides.length;
+function show(k){ i=(k+n)%n; slides.forEach((s,k)=>s.classList.toggle('active',k===i)); bar.style.width=(100*(i+1)/n)+'%'; dots.innerHTML=''; for(let k=0;k<n;k++){const b=document.createElement('button');b.textContent=k+1;b.style.opacity=k===i?1:.4;b.onclick=()=>show(k);dots.appendChild(b);} }
+document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();show(i+1);} else if(e.key==='ArrowLeft'){show(i-1);} });
+document.getElementById('next').onclick=()=>show(i+1);
+document.getElementById('prev').onclick=()=>show(i-1);
+show(0);
+</script>
+</body></html>
